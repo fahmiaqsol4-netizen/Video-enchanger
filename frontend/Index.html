@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080b14">
+<title>KYY ULTRA HD AI</title>
+<style>
+:root{color-scheme:dark;--bg:#080b14;--panel:#111827;--line:#263247;--muted:#9aa8bd;--blue:#79a9ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#20365e 0%,#080b14 55%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f7f9ff;min-height:100vh}
+main{width:min(720px,100%);margin:auto;padding:26px 17px 44px}.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-weight:900;letter-spacing:1.3px;font-size:20px}.pill{font-size:11px;color:#b8d1ff;border:1px solid #39547c;padding:6px 10px;border-radius:99px}
+.hero{text-align:center;padding:35px 8px 25px}.eyebrow{color:#90baff;font-size:12px;font-weight:800;letter-spacing:2px}.hero h1{font-size:clamp(30px,8vw,48px);line-height:1.05;margin:12px 0}.hero p{color:var(--muted);font-size:14px;line-height:1.6;margin:auto;max-width:480px}
+.panel{background:linear-gradient(160deg,#151f32,#0e1421);border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:0 20px 55px #0005}
+.drop{border:1.5px dashed #526a91;border-radius:16px;padding:27px 15px;text-align:center;background:#0b1220;cursor:pointer}.drop .ico{font-size:34px}.drop strong{display:block;margin:8px 0 4px}.muted{color:var(--muted);font-size:12px}
+input[type=file]{display:none}.file{margin-top:12px;color:#cfe0ff;font-size:13px;overflow-wrap:anywhere}
+h2{font-size:14px;margin:22px 0 10px}.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}.choice{border:1px solid var(--line);border-radius:13px;padding:13px;background:#0b1220;color:#fff;text-align:left;cursor:pointer}.choice b{display:block;font-size:17px}.choice small{color:var(--muted)}.choice.active{border-color:#80adff;background:#172947;box-shadow:inset 0 0 0 1px #80adff}
+button.primary{width:100%;margin-top:18px;border:0;border-radius:13px;padding:15px;font-size:15px;font-weight:850;color:#07101e;background:linear-gradient(90deg,#9dc4ff,#6d9eff);cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}.status{display:none;margin-top:18px;padding:14px;border:1px solid var(--line);border-radius:14px;background:#0a1120}.bar{height:8px;border-radius:20px;background:#25334a;overflow:hidden;margin:12px 0}.bar span{display:block;height:100%;width:0;background:linear-gradient(90deg,#73a6ff,#b4d4ff);transition:width .3s}
+#message{font-size:13px;color:#d7e3f8;line-height:1.5}.download{display:none;text-align:center;margin-top:14px}.download a{display:inline-block;padding:13px 20px;background:#d7e7ff;color:#081426;border-radius:12px;font-weight:800;text-decoration:none}
+.note{margin:17px 3px 0;color:#91a0b7;font-size:11px;line-height:1.6}.footer{text-align:center;color:#64748b;font-size:11px;margin-top:22px}
+</style>
+</head>
+<body><main>
+<header class="brand"><div class="logo">KYY <span style="color:#91baff">ULTRA HD AI</span></div><span class="pill">AI VIDEO ENHANCER</span></header>
+<section class="hero"><div class="eyebrow">POWERED BY REAL-ESRGAN</div><h1>MAKE IT<br><span style="color:#91baff">ULTRA HD.</span></h1><p>Tingkatkan detail video dengan AI. Upload video, pilih kualitas, lalu proses di server AI.</p></section>
+<section class="panel">
+<label class="drop" for="video"><div class="ico">☁️</div><strong>Pilih video dari HP</strong><span class="muted">MP4, MOV, MKV, WebM · maksimal sesuai server</span></label>
+<input id="video" type="file" accept="video/mp4,video/quicktime,video/x-matroska,video/webm,video/*">
+<div id="filename" class="file"></div>
+<h2>PILIH KUALITAS AI</h2>
+<div class="choices">
+<button class="choice active" data-scale="2"><b>2× HD</b><small>Lebih cepat diproses</small></button>
+<button class="choice" data-scale="4"><b>4× ULTRA HD</b><small>Resolusi lebih besar</small></button>
+</div>
+<button class="primary" id="start">✨ ENHANCE VIDEO</button>
+<div class="status" id="status"><div id="message">Menyiapkan...</div><div class="bar"><span id="progress"></span></div><div class="muted" id="percent">0%</div><div class="download" id="download"><a id="downloadLink" href="#">⬇ DOWNLOAD VIDEO HD</a></div></div>
+</section>
+<p class="note">Catatan: proses AI berjalan di server, bukan langsung di browser HP. Untuk hasil sungguhan, website ini harus dipasang pada server yang memiliki FFmpeg, Real-ESRGAN dan GPU yang sesuai. Mulai dengan video pendek untuk uji coba.</p>
+<div class="footer">© KYY ULTRA HD AI · Enhance responsibly</div>
+</main>
+<script>
+const video=document.querySelector('#video'), filename=document.querySelector('#filename'), start=document.querySelector('#start');
+let scale=2, timer=null;
+video.addEventListener('change',()=>{filename.textContent=video.files[0]?`Dipilih: ${video.files[0].name} (${(video.files[0].size/1048576).toFixed(1)} MB)`:''});
+document.querySelectorAll('.choice').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.choice').forEach(x=>x.classList.remove('active'));b.classList.add('active');scale=Number(b.dataset.scale)}));
+async function poll(id){
+  try{
+    const r=await fetch(`/api/status/${id}`);const d=await r.json();
+    document.querySelector('#message').textContent=d.message||'Memproses...';
+    document.querySelector('#progress').style.width=(d.percent||0)+'%';
+    document.querySelector('#percent').textContent=(d.percent||0)+'%';
+    if(d.status==='done'){clearInterval(timer);start.disabled=false;document.querySelector('#download').style.display='block';document.querySelector('#downloadLink').href=d.download;}
+    else if(d.status==='error'){clearInterval(timer);start.disabled=false;document.querySelector('#message').textContent='Gagal: '+d.message;}
+  }catch(e){document.querySelector('#message').textContent='Koneksi ke server terputus.';clearInterval(timer);start.disabled=false;}
+}
+start.addEventListener('click',async()=>{
+  if(!video.files.length){alert('Pilih video dulu.');return}
+  start.disabled=true;document.querySelector('#status').style.display='block';document.querySelector('#download').style.display='none';
+  document.querySelector('#message').textContent='Mengunggah video...';document.querySelector('#progress').style.width='0%';document.querySelector('#percent').textContent='0%';
+  const fd=new FormData();fd.append('file',video.files[0]);fd.append('scale',scale);
+  try{
+    const r=await fetch('/api/enhance',{method:'POST',body:fd});const d=await r.json();
+    if(!r.ok)throw new Error(d.detail||'Upload gagal');
+    timer=setInterval(()=>poll(d.task_id),1800);poll(d.task_id);
+  }catch(e){document.querySelector('#message').textContent='Gagal: '+e.message;start.disabled=false;}
+});
+</script></body></html>
